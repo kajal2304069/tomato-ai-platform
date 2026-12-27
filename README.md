@@ -444,4 +444,140 @@ The project includes 12 integration tests using a simulated LLM provider.
 
 ### Chaos Testing
 
-Controlled failure simulation can be enabled using
+Controlled failure simulation can be enabled using:
+
+```env
+EVAL_HOOKS=1
+```
+
+Example failure simulation header:
+
+```http
+X-Tomato-Chaos: fail-provider=groq
+```
+
+This allows testing automatic provider fallback under simulated failure conditions.
+
+**Security Warning:** The evaluation team-creation endpoint is unauthenticated when evaluation hooks are enabled. Disable these hooks outside controlled testing environments to prevent unauthorized provider quota consumption.
+
+---
+
+## 📈 Performance Benchmark
+
+The gateway was evaluated using a concurrent streaming load test.
+
+```bash
+npm run loadtest
+```
+
+### Test Configuration
+
+| Parameter | Configuration |
+|---|---|
+| Concurrent Streams | 50 |
+| Requests per Path | 500 |
+| Simulated Provider Delay | 200 ms |
+| Machine | 2 vCPU |
+| Semantic Cache | Disabled |
+| Gateway and Worker | Separate Processes |
+
+### Benchmark Results
+
+| Run | p50 Gateway Overhead | p95 Gateway Overhead | Failures |
+|---|---:|---:|---:|
+| Run 1 | 27.8 ms | 35.7 ms | 0 |
+| Run 2 | 28.1 ms | 43.2 ms | 0 |
+| Run 3 | 28.3 ms | 39.6 ms | 0 |
+
+The gateway achieved **p95 overhead below 50 ms across all three benchmark runs**, with zero observed failures under the specified test configuration.
+
+Gateway overhead is measured as the difference between gateway and direct-provider time to first token.
+
+These results use a simulated provider and exclude embedding-call latency. When all roles run in a single process, observed p95 overhead increases to 62–130 ms.
+
+---
+
+## ☁️ Deployment
+
+The platform supports deployment using Render Blueprints.
+
+1. Log in to https://render.com.
+2. Create a new Blueprint.
+3. Connect the GitHub repository.
+4. Configure Groq and Gemini API credentials.
+5. Deploy the configured services.
+6. Retrieve the admin token from the service's Environment settings.
+
+Free-tier hosting may introduce cold starts, database expiration, non-persistent Redis storage, and reduced performance compared with separately deployed services.
+
+---
+
+## ⚠️ Current Limitations
+
+- Circuit breaker state and latency history are maintained per gateway instance.
+- Blocked-topic filtering is keyword-based.
+- PII detection is pattern-based and does not cover all sensitive information.
+- Model output redaction applies to logs rather than client responses.
+- Semantic caching requires Gemini embeddings; otherwise, only exact-match caching is available.
+- Semantic cache misses introduce additional embedding latency.
+- Model pricing and currency conversion require periodic updates.
+- The single-service deployment does not meet the 50 ms p95 overhead target under the documented load test.
+
+---
+
+## 🔮 Future Enhancements
+
+- Distributed circuit breaker state across gateway instances.
+- Additional LLM provider integrations.
+- Adaptive routing based on latency, quality and cost.
+- OpenTelemetry integration.
+- Advanced semantic content moderation.
+- Improved PII detection using Named Entity Recognition.
+- Kubernetes-based horizontal scaling.
+- Advanced authentication and role-based access control.
+- Automated prompt optimization.
+- More comprehensive evaluation datasets.
+
+---
+
+## 🎯 Project Applications
+
+Tomato AI can serve as a foundation for:
+
+- Enterprise AI assistants.
+- Customer support automation.
+- Multi-provider AI applications.
+- RAG-based knowledge assistants.
+- AI-powered business workflow automation.
+- LLM cost management platforms.
+- Centralized AI infrastructure.
+- Multi-team GenAI development environments.
+
+---
+
+## 📚 Learning Outcomes
+
+Through this project, I explored the intersection of Generative AI, backend engineering, distributed systems, and AI infrastructure.
+
+The project demonstrates how LLM-powered applications can be designed with reliability, cost efficiency, fault tolerance, security, and observability in mind, rather than focusing only on generating AI responses.
+
+---
+
+## 👩‍💻 Author
+
+**Kajal Kumari Singh**
+
+B.Tech | Electronics and Communication Engineering  
+National Institute of Technology, Patna
+
+Interests: Generative AI, Backend Engineering, Machine Learning, System Design and AI Infrastructure.
+
+GitHub: https://github.com/kajal2304069
+
+---
+
+## ⭐ Support
+
+If you find this project useful, consider giving the repository a star.
+
+**Built with a focus on intelligent, reliable, and observable AI infrastructure.**
