@@ -1,0 +1,39 @@
+x-app: &app
+  build: .
+  env_file: .env
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+  restart: unless-stopped
+
+x-env: &env
+  DATABASE_URL: postgres://tomato:tomato@postgres:5432/tomato
+  REDIS_URL: redis://redis:6379
+  GATEWAY_URL: http://gateway:8080
+
+services:
+  gateway:
+    <<: *app
+    environment: { <<: *env, ROLE: gateway }
+    ports: ["8080:8080"]
+  control:
+    <<: *app
+    environment: { <<: *env, ROLE: control }
+    ports: ["3000:8080"]
+  trace-worker:
+    <<: *app
+    environment: { <<: *env, ROLE: worker }
+  eval-runner:
+    <<: *app
+    environment: { <<: *env, ROLE: evals }
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment: { POSTGRES_USER: tomato, POSTGRES_PASSWORD: tomato, POSTGRES_DB: tomato }
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "tomato"], interval: 3s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes: [redis:/data]
+
+volumes: { pg: {}, redis: {} }

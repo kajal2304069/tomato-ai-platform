@@ -1,0 +1,18 @@
+{
+  "name": "tomato-ai-platform",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --test --test-concurrency=1 test/platform.test.js",
+    "loadtest": "node loadtest/load.js"
+  },
+  "dependencies": {
+    "ajv": "^8.21.0",
+    "ioredis": "^6.2.0",
+    "pg": "^8.23.1"
+  }
+}
