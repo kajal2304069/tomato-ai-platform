@@ -1,84 +1,447 @@
-# Tomato AI Platform
+# 🍅 Tomato AI — Intelligent LLM Gateway & AI Infrastructure Platform
 
-An OpenAI-compatible LLM gateway with routing, fallback, budgets, semantic cache, guardrails, a prompt registry, evals, tracing and a refund agent that runs on it.
+**One Gateway. Multiple LLMs. Intelligent Routing. Reliable AI.**
 
-## Architecture
+Tomato AI is an OpenAI-compatible LLM gateway and AI infrastructure platform designed to simplify, optimize, secure, and monitor interactions with multiple Large Language Model providers.
 
+The platform provides a unified interface for intelligent model routing, automatic fallback, semantic caching, cost governance, rate limiting, prompt management, automated evaluations, guardrails, and distributed tracing. It also includes an AI-powered refund agent demonstrating a practical business use case.
+
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Generative AI](https://img.shields.io/badge/Generative_AI-8B5CF6?style=for-the-badge)
+
+---
+
+## 📌 Problem Statement
+
+Organizations integrating Large Language Models into their applications face several challenges:
+
+- Dependency on a single LLM provider.
+- Unexpected provider failures and API downtime.
+- Increasing token consumption and operational costs.
+- Repeated requests leading to unnecessary API calls.
+- Limited visibility into latency, errors, and model performance.
+- Exposure of personally identifiable information (PII).
+- Difficulty managing and evaluating prompts.
+- Lack of centralized governance across multiple product teams.
+
+Tomato AI addresses these challenges through a unified LLM infrastructure layer that sits between applications and AI providers.
+
+---
+
+## 💡 Proposed Solution
+
+Tomato AI acts as an intelligent middleware between client applications and multiple LLM providers.
+
+Instead of integrating every provider independently, applications communicate through a single OpenAI-compatible API. The gateway handles routing, reliability, security, caching, cost management, and observability.
+
+### Core Objectives
+
+- Improve LLM application reliability.
+- Reduce unnecessary API consumption.
+- Centralize AI infrastructure management.
+- Provide controlled access for multiple teams.
+- Enable measurable and observable AI workflows.
+- Simplify the integration of multiple LLM providers.
+
+---
+
+## ✨ Key Features
+
+### 1. Intelligent LLM Routing
+
+- Unified OpenAI-compatible API.
+- Integration with Groq and Google Gemini.
+- Configurable routing policies.
+- Named routes and A/B routing.
+- Streaming responses and tool calling.
+- Per-team API keys.
+
+### 2. Fault Tolerance & Automatic Fallback
+
+- Automatic provider fallback.
+- Retry mechanisms with backoff.
+- Configurable request timeouts.
+- Circuit breaker pattern.
+- Provider health monitoring.
+- Failure simulation through controlled chaos-testing hooks.
+
+### 3. Cost Governance & Rate Limiting
+
+- Per-key requests-per-minute limits.
+- Monthly token budgets.
+- Monthly spending budgets in INR.
+- Team-level usage tracking.
+- Centralized consumption monitoring.
+- Configurable model pricing.
+
+### 4. Semantic Caching
+
+- Embedding-based similarity matching.
+- PostgreSQL and pgvector integration.
+- Exact-match caching.
+- Configurable similarity threshold.
+- Reduced redundant LLM requests.
+- Request-level cache controls.
+
+### 5. AI Guardrails & Security
+
+- Pattern-based PII detection and redaction.
+- Hindi PII detection support.
+- Blocked-topic filtering.
+- Structured output schema repair.
+- Redaction of sensitive information in logs.
+- Team-specific access controls.
+
+### 6. Prompt Registry & Evaluations
+
+- Centralized prompt management.
+- Reusable prompt templates.
+- Dynamic variable substitution.
+- Automated evaluation workflows.
+- Shadow evaluation reports.
+- Background evaluation processing.
+
+### 7. Observability & Distributed Tracing
+
+- Asynchronous trace processing.
+- Redis Streams-based event ingestion.
+- Dedicated trace worker.
+- PostgreSQL trace persistence.
+- Provider health monitoring.
+- Latency, usage, and spending analytics.
+
+### 8. AI-Powered Refund Agent
+
+A practical AI agent built on top of the Tomato AI gateway to demonstrate how business workflows can leverage centralized LLM infrastructure.
+
+The agent benefits from the gateway's routing, fallback, guardrails, budget controls, and observability capabilities.
+
+### 9. Model Context Protocol (MCP)
+
+An MCP server exposes operational tools for retrieving:
+
+- Team-level spending.
+- Usage summaries.
+- Provider health information.
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart TD
+    A[Product Teams] --> G[LLM Gateway]
+    B[AI Refund Agent] --> G
+
+    G --> L[Rate Limits and Budgets]
+    L --> R[(Redis)]
+
+    G --> S[Semantic Cache]
+    S --> P[(PostgreSQL + pgvector)]
+
+    G --> H[Guardrails]
+    G --> M[Intelligent Model Router]
+
+    M --> GR[Groq API]
+    M --> GE[Gemini API]
+
+    G --> T[Redis Streams]
+    T --> W[Trace Worker]
+    W --> P
+
+    C[Control Plane] --> P
+    U[Admin Dashboard] --> C
+
+    E[Evaluation Runner] --> R
+    E --> P
 ```
-product teams / refund agent
-        | POST /v1/chat/completions
-   [ gateway ] --- Redis (rate limits, budgets) --- Postgres + pgvector (keys, cache, prompts)
-        |  \
-        |   `--XADD--> Redis Stream --> [ trace worker ] --> Postgres (traces)
-   Groq / Gemini
-   [ control plane + admin UI ]      [ eval runner ] <-- Redis queue
-```
 
-One codebase; `ROLE` = `gateway`, `control`, `worker`, `evals` or `all`.
+The platform follows a multi-role architecture, allowing different components to run independently from a single codebase.
 
-## Run
-
-```bash
-cp .env.example .env      # fill ADMIN_TOKEN, GROQ_API_KEY, GEMINI_API_KEY
-docker compose up --build # UI on :3000, gateway on :8080
-```
-
-Without Docker: run Postgres (with pgvector) and Redis, then `npm install && npm start` (UI and gateway on :8080).
-
-**Render:** New > Blueprint > pick this repo, enter the two provider keys. Your admin token is under the service's Environment tab. Free-plan limits: the service sleeps after 15 idle minutes, free Postgres expires after 30 days, and free Key Value is in memory only (budget counters rebuild from traces; cache hit-rate counters reset).
-
-## Contract
-
-```bash
-curl $URL/api/eval/providers
-KEY=$(curl -s -X POST $URL/api/eval/team -d '{"rpm":60}' | jq -r .api_key)
-curl -i $URL/v1/chat/completions -H "Authorization: Bearer $KEY" \
-  -H "X-Tomato-Chaos: fail-provider=groq" \
-  -d '{"model":"auto","messages":[{"role":"user","content":"hello"}]}'
-```
-
-Test hooks and the chaos header work only with `EVAL_HOOKS=1`. The team hook is unauthenticated by contract, so anyone with the URL can spend your provider quota while it is on. Turn it off after judging.
-
-Extra request headers: `x-tomato-route` (named route), `x-tomato-cache: off`, `x-tomato-no-fallback: 1`, `x-tomato-session`. Registry prompts: add `"tomato_prompt": {"name": "...", "variables": {...}}` to the body.
-
-## Features
-
-| Item | Where |
+| Role | Responsibility |
 |---|---|
-| M1 streaming, tool calls, per-team keys | `src/gateway.js` |
-| M2 policies, retries, backoff, timeouts, fallback, breaker | `src/router.js` |
-| M3 rpm per key, monthly ₹ and token budgets | `src/limits.js` |
-| M4 semantic cache | `src/cache.js` |
-| M5 PII redaction, blocked topics, schema repair | `src/guardrails.js` |
-| M6 prompts and evals | `src/evals.js`, `src/control.js` |
-| M7 async traces and dashboard | `src/trace.js` |
-| M8 refund agent | `src/agent.js` |
-| G1 admin UI, G3 shadow report | `public/`, Shadow page |
-| Bonus: MCP server, A/B routing, Hindi PII | `src/mcp.js`, team settings, `src/guardrails.js` |
+| `gateway` | Request processing, routing, caching and provider communication |
+| `control` | Administrative operations and configuration management |
+| `worker` | Asynchronous trace processing |
+| `evals` | Background evaluation execution |
+| `all` | Runs all platform components in one process |
 
-MCP: `POST $URL/mcp` with `Authorization: Bearer $ADMIN_TOKEN`; tools `spend_by_team`, `usage_summary`, `provider_health`.
+---
 
-## Tests
+## ⚙️ Request Processing Workflow
 
-`npm test` needs local Postgres (database `tomato_test`, **its public schema is dropped**) and Redis (database 5 is flushed). 12 integration tests run against a fake provider.
+```mermaid
+flowchart TD
+    A[Client Request] --> B[API Key Validation]
+    B --> C[Rate Limit and Budget Checks]
+    C --> D[Input Guardrails]
+    D --> E[Semantic Cache Lookup]
 
-## Load test (G2)
+    E -->|Cache Hit| F[Cached Response]
+    E -->|Cache Miss| G[Model Selection]
 
-`npm run loadtest`: 50 concurrent streams, 500 requests per path, fake provider with 200 ms delay, cache off, gateway and trace worker as separate processes, all on one 2-vCPU machine. Overhead = gateway time to first token minus direct.
+    G --> H[Primary Provider]
+    H -->|Success| I[Response Processing]
+    H -->|Failure| J[Fallback Provider]
+    J --> I
 
-| Run | p50 overhead | p95 overhead | Failures |
-|---|---|---|---|
-| 1 | 27.8 ms | 35.7 ms | 0 |
-| 2 | 28.1 ms | 43.2 ms | 0 |
-| 3 | 28.3 ms | 39.6 ms | 0 |
+    I --> K[Return Response]
+    I --> L[Asynchronous Trace Event]
+    L --> M[Trace Worker]
+    M --> N[(PostgreSQL)]
+```
 
-With all roles in one process, p95 was 62-130 ms, so the free single-service deployment will not meet the 50 ms target under this load. These numbers exclude the embedding call made on a semantic-cache miss.
+This diagram illustrates the conceptual request lifecycle.
 
-## Known limits
+---
 
-- Circuit breaker and latency history are per gateway instance.
-- Blocked topics are keyword based; indirect phrasing can get through.
-- PII detection is pattern based. Names and addresses are not detected. Model output is redacted in logs, not in the reply.
-- Semantic cache needs the Gemini key for embeddings; without it only exact matches hit. Tune the 0.95 threshold on real traffic.
-- A cache miss adds an embedding call before the provider call.
-- Prices are in `src/providers.js` (override with `PRICES_JSON`); the USD to INR rate is an assumption (`USD_INR`). Gemini 3.8 Flash prices change on 1 January 2027.
+## 🛠️ Technology Stack
+
+| Category | Technology |
+|---|---|
+| Programming Language | JavaScript |
+| Backend Runtime | Node.js |
+| LLM Providers | Groq, Google Gemini |
+| API Architecture | REST, OpenAI-compatible API |
+| Relational Database | PostgreSQL |
+| Vector Database Extension | pgvector |
+| Caching and Rate Limiting | Redis |
+| Event Streaming | Redis Streams |
+| Background Processing | Dedicated Workers, Redis Queue |
+| Frontend | Admin Web Dashboard |
+| AI Integration | Tool Calling, Embeddings, MCP |
+| Containerization | Docker, Docker Compose |
+| Deployment | Render |
+| Testing | Integration Testing, Load Testing |
+
+---
+
+## 📂 Project Structure
+
+```text
+tomato-ai-platform/
+│
+├── src/
+│   ├── gateway.js       # LLM gateway and request handling
+│   ├── router.js        # Routing, fallback and circuit breaker
+│   ├── limits.js        # Rate limiting and budget management
+│   ├── cache.js         # Semantic caching
+│   ├── guardrails.js    # PII detection and content filtering
+│   ├── evals.js         # Automated evaluations
+│   ├── control.js       # Control plane
+│   ├── trace.js         # Asynchronous tracing
+│   ├── agent.js         # AI refund agent
+│   ├── providers.js     # LLM provider configuration
+│   └── mcp.js           # Model Context Protocol server
+│
+├── public/              # Admin dashboard
+├── .env.example         # Environment configuration template
+├── README.md            # Project documentation
+└── package.json         # Dependencies and scripts
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+Make sure you have the following installed:
+
+- Node.js and npm
+- Git
+- Docker and Docker Compose (recommended)
+- PostgreSQL with pgvector
+- Redis
+- Groq API key
+- Google Gemini API key
+
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/tomato-ai-platform.git
+
+cd tomato-ai-platform
+```
+
+### Step 2: Configure Environment Variables
+
+Create your environment file:
+
+```bash
+cp .env.example .env
+```
+
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure the required credentials in `.env`:
+
+```env
+ADMIN_TOKEN=your_secure_admin_token
+
+GROQ_API_KEY=your_groq_api_key
+
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+Refer to `.env.example` for additional configuration options.
+
+**API Key Resources**
+
+- Groq: https://console.groq.com/keys
+- Gemini: https://aistudio.google.com/apikey
+
+Never commit your `.env` file or actual API credentials to GitHub.
+
+### Step 3: Run with Docker
+
+```bash
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| Admin Dashboard | http://localhost:3000 |
+| LLM Gateway | http://localhost:8080 |
+
+### Alternative: Run Without Docker
+
+Start PostgreSQL with pgvector and Redis locally, configure the environment variables, and execute:
+
+```bash
+npm install
+npm start
+```
+
+The gateway and admin dashboard will be available on port `8080`.
+
+---
+
+## 🔌 API Usage
+
+### OpenAI-Compatible Chat Completion
+
+**Endpoint**
+
+```http
+POST /v1/chat/completions
+```
+
+**Example Request**
+
+```bash
+curl -X POST http://localhost:8080/v1/chat/completions \
+  -H "Authorization: Bearer YOUR_TEAM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "auto",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Explain semantic caching."
+      }
+    ]
+  }'
+```
+
+### Custom Request Headers
+
+| Header | Purpose |
+|---|---|
+| `x-tomato-route` | Select a named routing policy |
+| `x-tomato-cache: off` | Disable caching for a request |
+| `x-tomato-no-fallback: 1` | Disable automatic fallback |
+| `x-tomato-session` | Associate requests with a session |
+
+### Prompt Registry
+
+Use registered prompts by including the following object in the request body:
+
+```json
+{
+  "tomato_prompt": {
+    "name": "your_prompt_name",
+    "variables": {
+      "customer": "Example Customer"
+    }
+  }
+}
+```
+
+### MCP Server
+
+```http
+POST /mcp
+Authorization: Bearer YOUR_ADMIN_TOKEN
+```
+
+Available tools:
+
+- `spend_by_team`
+- `usage_summary`
+- `provider_health`
+
+---
+
+## 🧠 Engineering Concepts Implemented
+
+This project demonstrates practical applications of several backend engineering and AI infrastructure concepts.
+
+| Concept | Implementation |
+|---|---|
+| API Gateway | Unified interface for multiple LLM providers |
+| Circuit Breaker | Prevents repeated calls to failing providers |
+| Retry and Backoff | Handles transient provider failures |
+| Failover | Redirects requests to alternative providers |
+| Semantic Search | Embedding-based similarity matching |
+| Rate Limiting | Controls API consumption per team key |
+| Budget Management | Tracks token and monetary usage |
+| Event-Driven Architecture | Redis Streams for asynchronous tracing |
+| Separation of Concerns | Independent gateway, worker and control roles |
+| Observability | Centralized request traces and analytics |
+| Prompt Engineering | Reusable templates and evaluations |
+| AI Safety | PII redaction and content guardrails |
+| A/B Testing | Alternative routing configurations |
+
+---
+
+## 📊 Admin Dashboard
+
+The administrative dashboard provides centralized visibility into platform operations.
+
+Key capabilities include:
+
+- Team-level usage monitoring.
+- Token consumption tracking.
+- Spending and budget analysis.
+- Provider health monitoring.
+- Request latency and tracing.
+- Cache performance monitoring.
+- Prompt management.
+- Evaluation and shadow reports.
+
+---
+
+## 🧪 Testing & Reliability
+
+### Integration Testing
+
+```bash
+npm test
+```
+
+The project includes 12 integration tests using a simulated LLM provider.
+
+**Warning:** The test suite drops the public schema of the `tomato_test` PostgreSQL database and flushes Redis database 5. Always use isolated test infrastructure.
+
+### Chaos Testing
+
+Controlled failure simulation can be enabled using
